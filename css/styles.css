@@ -798,6 +798,8 @@ body:has(#boot) .hero-dot.is-active::after { animation-play-state: paused; }
 .policy ul { padding-left: 20px; margin: 8px 0 0; display: grid; gap: 6px; }
 .policy a { color: var(--accent); font-weight: 700; }
 .policy .note { margin-top: 28px; }
+.regulation h1 { letter-spacing: .04em; }
+.regulation h1 + p { color: var(--muted); font-weight: 700; }
 
 .notice {
   position: fixed;

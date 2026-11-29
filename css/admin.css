@@ -99,6 +99,7 @@ body.admin {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .admin .field textarea { min-height: 104px; resize: vertical; line-height: 1.45; }
+.regulation-form textarea { min-height: 520px; font-family: inherit; }
 .admin .field input:focus,
 .admin .field select:focus,
 .admin .field textarea:focus {

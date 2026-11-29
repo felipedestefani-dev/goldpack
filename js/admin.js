@@ -5,6 +5,7 @@ import { cardDetails, collectionCode, loadSets, searchCards } from "./pokemon.js
 import { confirmDialog, enhanceSelects } from "./ui.js";
 import { iconImg, tabIcon } from "./icons.js";
 import { AD_FIELDS, AD_MAX, AD_THEMES, adHtml, isAdBanner } from "./banner-ad.js";
+import { DEFAULT_REGULATION } from "./regulation.js";
 
 const AUTO_CONDITION = { sealed: "Lacrado", single: "NM", accessory: "Novo" };
 const KINDS = [["sealed", "Lacrado"], ["single", "Avulso"], ["accessory", "Acessório"]];
@@ -58,6 +59,7 @@ const ICONS = {
   down: '<path d="M6 9l6 6 6-6"/>',
   sort: '<path d="M7 4v16M3 16l4 4 4-4"/><path d="M14 6h7M14 11h5M14 16h3"/>',
   link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
+  scale: '<path d="M4 20h16"/><path d="M7 20V10"/><path d="M12 20V6"/><path d="M17 20v-7"/>',
 };
 
 const SECTIONS = [
@@ -67,6 +69,7 @@ const SECTIONS = [
   ["banners", "Banners", "banners"],
   ["abas", "Abas", "tabs"],
   ["live", "Live", "live"],
+  ["regulamento", "Regulamento", "scale"],
   ["visitas", "Visitas", "visits"],
 ];
 const PRODUCT_FILTERS = [
@@ -93,6 +96,7 @@ const state = {
   tabs: [],
   visits: [],
   live: null,
+  regulation: "",
   sets: [],
   error: "",
   notice: "",
@@ -328,6 +332,7 @@ function panelFor(section) {
   if (section === "banners") return bannersPanel();
   if (section === "abas") return tabsPanel();
   if (section === "live") return livePanel();
+  if (section === "regulamento") return regulationPanel();
   if (section === "visitas") return visitsPanel();
   return overview();
 }
@@ -775,6 +780,23 @@ function livePanel() {
   `;
 }
 
+function regulationPanel() {
+  const ready = state.regulation !== null;
+  const body = state.regulation || DEFAULT_REGULATION;
+  return `
+    ${pageHead("Regulamento", "Texto da página escondida #/regulamento · Batalha do Bem")}
+    ${ready ? `
+      <form class="card regulation-form" data-act="save-regulation">
+        <p class="muted">Não aparece no menu da loja. Quem tiver o link <b>#/regulamento</b> vê este texto. Deixe uma linha em branco entre os parágrafos. Linhas que começam com “1.” viram título de seção.</p>
+        <label class="field">Texto
+          <textarea name="body" rows="28">${esc(body)}</textarea>
+        </label>
+        <button class="btn btn-orange" type="submit"${state.busy ? " disabled" : ""}>Salvar regulamento</button>
+      </form>
+    ` : emptyState("Falta criar a tabela do regulamento", "No Supabase, abra o SQL Editor e rode o comando da tabela regulations. Depois recarregue o painel.")}
+  `;
+}
+
 function visitsPanel() {
   const days = visitDays(30);
   const today = days[days.length - 1].count;
@@ -1169,16 +1191,18 @@ async function loadAll(supabase) {
     .order("created_at", { ascending: false });
   if (error) throw error;
   state.products = (data || []).sort(byStoreOrder);
-  const [banners, tabs, visits, live] = await Promise.all([
+  const [banners, tabs, visits, live, regulation] = await Promise.all([
     supabase.from("banners").select("*").order("sort_order", { ascending: true }),
     supabase.from("store_tabs").select("*").order("sort_order", { ascending: true }),
     supabase.from("visits").select("*").order("created_at", { ascending: false }).limit(1000),
     supabase.from("live_status").select("*").eq("id", 1).maybeSingle(),
+    supabase.from("regulations").select("body").eq("id", 1).maybeSingle(),
   ]);
   state.banners = banners.error ? [] : banners.data || [];
   state.tabs = tabs.error ? [] : tabs.data || [];
   state.visits = visits.error ? [] : visits.data || [];
   state.live = live.error ? null : live.data || null;
+  state.regulation = regulation.error ? null : (regulation.data?.body || "");
   const missing = banners.error || tabs.error || visits.error;
   state.extraError = missing ? friendlyError(missing) : "";
 }
@@ -1543,6 +1567,32 @@ async function orderByPrice() {
     await afterChange(supabase);
     state.notice = "Produtos ordenados do maior para o menor valor.";
     state.error = "";
+  } catch (error) {
+    state.error = friendlyError(error);
+  } finally {
+    state.busy = false;
+    render();
+  }
+}
+
+async function saveRegulation(form) {
+  if (state.regulation === null || state.busy) return;
+  const body = String(new FormData(form).get("body") || "").trim();
+  if (!body) {
+    state.error = "Escreva o texto do regulamento.";
+    render();
+    return;
+  }
+  state.busy = true;
+  state.error = "";
+  render();
+  try {
+    const supabase = await client();
+    const { error } = await supabase.from("regulations").update({ body }).eq("id", 1);
+    if (error) throw error;
+    state.regulation = body;
+    await afterChange(supabase);
+    state.notice = "Regulamento salvo.";
   } catch (error) {
     state.error = friendlyError(error);
   } finally {
@@ -2067,6 +2117,11 @@ function bind() {
       event.preventDefault();
       closeResults();
       await save(form);
+      return;
+    }
+    if (form.dataset.act === "save-regulation") {
+      event.preventDefault();
+      await saveRegulation(form);
     }
   });
 

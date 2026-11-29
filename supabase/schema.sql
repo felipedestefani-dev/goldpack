@@ -318,3 +318,32 @@ create policy "admins update live status"
 
 grant select on public.live_status to anon, authenticated;
 grant update on public.live_status to authenticated;
+
+-- Regulamento das batalhas (página #/regulamento, fora do menu). Uma linha só.
+create table if not exists public.regulations (
+  id smallint primary key default 1 check (id = 1),
+  body text not null default '',
+  updated_at timestamptz not null default now()
+);
+insert into public.regulations (id, body) values (1, '') on conflict (id) do nothing;
+
+drop trigger if exists regulations_touch_updated_at on public.regulations;
+create trigger regulations_touch_updated_at
+  before update on public.regulations
+  for each row execute function public.touch_updated_at();
+
+alter table public.regulations enable row level security;
+
+drop policy if exists "public reads regulation" on public.regulations;
+create policy "public reads regulation"
+  on public.regulations for select to anon, authenticated
+  using (true);
+
+drop policy if exists "admins update regulation" on public.regulations;
+create policy "admins update regulation"
+  on public.regulations for update to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+grant select on public.regulations to anon, authenticated;
+grant update on public.regulations to authenticated;

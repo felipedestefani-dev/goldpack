@@ -3,6 +3,7 @@ import { POLICIES, policyTitle, policyView } from "./policies.js";
 import { byPriceDesc, byStoreOrder, discountOf, esc, friendlyError, kindLabel, languageFlag, languageInfo, money, safeUrl } from "./format.js";
 import { tabIcon } from "./icons.js";
 import { SOCIAL_ICONS, adHtml, isAdBanner, socialLinks } from "./banner-ad.js";
+import { REGULATION_TITLE, regulationHtml } from "./regulation.js";
 import { enableDragScroll, enhanceSelects } from "./ui.js";
 import { STORE_CHANNEL, getClient, isConfigured } from "./supabase.js";
 
@@ -19,6 +20,7 @@ const state = {
   slide: 0,
   banners: [],
   live: false,
+  regulation: "",
   more: {},
 };
 
@@ -176,6 +178,7 @@ function placeMenu() {
 function titleFor(route) {
   if (route.name === "catalog") return "Catálogo — Goldpack";
   if (route.name === "contato") return "Contato — Goldpack";
+  if (route.name === "regulamento") return `${REGULATION_TITLE} — Goldpack`;
   if (policyTitle(route.name)) return `${policyTitle(route.name)} — Goldpack`;
   if (route.name === "p") {
     const product = productById(route.id);
@@ -206,7 +209,8 @@ function view(route) {
       ${route.name === "p" ? productView(route) : ""}
       ${route.name === "contato" ? contactView() : ""}
       ${policyTitle(route.name) ? policyView(route.name, { phone: phoneLabel(), whatsapp: whatsappLink("Olá, Goldpack!") }) : ""}
-      ${route.name === "home" || !(["catalog", "p", "contato"].includes(route.name) || policyTitle(route.name)) ? homeView() : ""}
+      ${route.name === "regulamento" ? regulationView() : ""}
+      ${route.name === "home" || !(["catalog", "p", "contato", "regulamento"].includes(route.name) || policyTitle(route.name)) ? homeView() : ""}
     </main>
     ${footer()}
     ${state.menuOpen ? menuDrawer() : ""}
@@ -666,6 +670,16 @@ function contactView() {
   `;
 }
 
+function regulationView() {
+  return `
+    <div class="wrap">
+      <article class="policy regulation">
+        ${regulationHtml(state.regulation)}
+      </article>
+    </div>
+  `;
+}
+
 function footer() {
   return `
     <footer class="footer">
@@ -876,14 +890,16 @@ async function listenForChanges() {
 }
 
 async function loadStorefrontExtras(supabase) {
-  const [tabs, heroes, live] = await Promise.all([
+  const [tabs, heroes, live, regulation] = await Promise.all([
     supabase.from("store_tabs").select("*").eq("active", true).order("sort_order", { ascending: true }),
     supabase.from("banners").select("*").eq("active", true).order("sort_order", { ascending: true }),
     supabase.from("live_status").select("active").eq("id", 1).maybeSingle(),
+    supabase.from("regulations").select("body").eq("id", 1).maybeSingle(),
   ]);
   if (!tabs.error) state.tabs = tabs.data || [];
   if (!heroes.error) state.banners = heroes.data || [];
   state.live = !live.error && Boolean(live.data?.active);
+  if (!regulation.error) state.regulation = regulation.data?.body || "";
 }
 
 function visitDay() {
