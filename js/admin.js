@@ -787,7 +787,7 @@ function regulationPanel() {
     ${pageHead("Regulamento", "Texto da página escondida /regulamento · Batalha do Bem")}
     ${ready ? `
       <form class="card regulation-form" data-act="save-regulation">
-        <p class="muted">Não aparece no menu da loja. Quem tiver o link <b>/regulamento</b> vê este texto. Deixe uma linha em branco entre os parágrafos. Linhas que começam com “1.” viram título de seção.</p>
+        <p class="muted">Deixe uma linha em branco entre os parágrafos. Linhas que começam com “1.” viram título de seção.</p>
         <label class="field">Texto
           <textarea name="body" rows="28">${esc(body)}</textarea>
         </label>
