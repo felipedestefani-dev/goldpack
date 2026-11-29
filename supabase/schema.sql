@@ -179,7 +179,7 @@ alter table public.banners add constraint banners_ad_ok check (
 create table if not exists public.store_tabs (
   id uuid primary key default gen_random_uuid(),
   label text not null,
-  href text not null default '#/',
+  href text not null default '/',
   sort_order integer not null default 0,
   active boolean not null default true,
   created_at timestamptz not null default now()
@@ -267,12 +267,12 @@ insert into public.store_tabs (label, href, sort_order)
 select seed.label, seed.href, seed.sort_order
 from (
   values
-    ('Início', '#/', 0),
-    ('Catálogo', '#/catalog', 1),
-    ('Lacrados', '#/catalog?kind=sealed', 2),
-    ('Avulsos', '#/catalog?kind=single', 3),
-    ('Acessórios', '#/catalog?kind=accessory', 4),
-    ('Contato', '#/contato', 5)
+    ('Início', '/', 0),
+    ('Catálogo', '/catalog', 1),
+    ('Lacrados', '/catalog?kind=sealed', 2),
+    ('Avulsos', '/catalog?kind=single', 3),
+    ('Acessórios', '/catalog?kind=accessory', 4),
+    ('Contato', '/contato', 5)
 ) as seed(label, href, sort_order)
 where not exists (select 1 from public.store_tabs);
 
@@ -319,7 +319,7 @@ create policy "admins update live status"
 grant select on public.live_status to anon, authenticated;
 grant update on public.live_status to authenticated;
 
--- Regulamento das batalhas (página #/regulamento, fora do menu). Uma linha só.
+-- Regulamento das batalhas (página /regulamento, fora do menu). Uma linha só.
 create table if not exists public.regulations (
   id smallint primary key default 1 check (id = 1),
   body text not null default '',

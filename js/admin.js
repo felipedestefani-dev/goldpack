@@ -784,10 +784,10 @@ function regulationPanel() {
   const ready = state.regulation !== null;
   const body = state.regulation || DEFAULT_REGULATION;
   return `
-    ${pageHead("Regulamento", "Texto da página escondida #/regulamento · Batalha do Bem")}
+    ${pageHead("Regulamento", "Texto da página escondida /regulamento · Batalha do Bem")}
     ${ready ? `
       <form class="card regulation-form" data-act="save-regulation">
-        <p class="muted">Não aparece no menu da loja. Quem tiver o link <b>#/regulamento</b> vê este texto. Deixe uma linha em branco entre os parágrafos. Linhas que começam com “1.” viram título de seção.</p>
+        <p class="muted">Não aparece no menu da loja. Quem tiver o link <b>/regulamento</b> vê este texto. Deixe uma linha em branco entre os parágrafos. Linhas que começam com “1.” viram título de seção.</p>
         <label class="field">Texto
           <textarea name="body" rows="28">${esc(body)}</textarea>
         </label>
@@ -992,7 +992,7 @@ function bannerEditor(form) {
     <fieldset class="fs">
       <legend>Detalhes</legend>
       <label class="field">Link ao clicar
-        <input name="link" value="${esc(form.link)}" placeholder="#/catalog ou https://…">
+        <input name="link" value="${esc(form.link)}" placeholder="/catalog ou https://…">
       </label>
       <label class="field small">Posição no carrossel
         <input name="sort_order" type="number" step="1" value="${Number(form.sort_order) || 0}">
@@ -1010,7 +1010,7 @@ function tabEditor(form) {
         <input name="label" required value="${esc(form.label)}" placeholder="Lacrados">
       </label>
       <label class="field">Destino
-        <input name="href" required value="${esc(form.href)}" placeholder="#/catalog?kind=sealed">
+        <input name="href" required value="${esc(form.href)}" placeholder="/catalog?kind=sealed">
       </label>
       <label class="field small">Posição
         <input name="sort_order" type="number" step="1" value="${Number(form.sort_order) || 0}">
@@ -2029,7 +2029,7 @@ function bind() {
       return;
     }
     if (act === "new-tab") {
-      openEditor({ type: "tab", id: "", label: "", href: "#/", sort_order: state.tabs.length, active: true });
+      openEditor({ type: "tab", id: "", label: "", href: "/", sort_order: state.tabs.length, active: true });
       return;
     }
     if (act === "edit-tab") {

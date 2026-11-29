@@ -29,10 +29,28 @@ const server = http.createServer((req, res) => {
     res.end();
     return;
   }
+  const send = (data, filePath) => {
+    res.writeHead(200, {
+      "Content-Type": types[path.extname(filePath).toLowerCase()] || "application/octet-stream",
+      "Cache-Control": "no-store",
+    });
+    res.end(data);
+  };
   fs.readFile(file, (error, data) => {
     if (error) {
-      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-      res.end("Not found");
+      if (path.extname(pathname)) {
+        res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end("Not found");
+        return;
+      }
+      fs.readFile(path.join(root, "index.html"), (fallbackError, fallback) => {
+        if (fallbackError) {
+          res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+          res.end("Not found");
+          return;
+        }
+        send(fallback, "index.html");
+      });
       return;
     }
     res.writeHead(200, {

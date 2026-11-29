@@ -35,14 +35,34 @@ function noticeSeen() {
 }
 
 function currentRoute() {
-  const raw = (location.hash || "#/").replace(/^#/, "");
-  const [path, query] = raw.split("?");
-  const parts = path.split("/").filter(Boolean);
+  const url = new URL(location.href);
+  const parts = url.pathname.split("/").filter(Boolean);
   return {
     name: parts[0] || "home",
     id: decodeURIComponent(parts[1] || ""),
-    params: new URLSearchParams(query || ""),
+    params: url.searchParams,
   };
+}
+
+function go(href, { replace = false, scroll = true } = {}) {
+  const url = new URL(href, location.origin);
+  if (url.origin !== location.origin) {
+    location.assign(url.href);
+    return;
+  }
+  const next = `${url.pathname}${url.search}`;
+  const current = `${location.pathname}${location.search}`;
+  if (next !== current) history[replace ? "replaceState" : "pushState"](null, "", next);
+  state.menuOpen = false;
+  if (!replace) state.more = {};
+  if (scroll) window.scrollTo(0, 0);
+  render();
+}
+
+function adoptLegacyHash() {
+  const hash = location.hash || "";
+  if (!hash.startsWith("#/")) return;
+  history.replaceState(null, "", hash.slice(1) || "/");
 }
 
 function phoneDigits() {
@@ -144,7 +164,7 @@ function render() {
     state.qty = 1;
   }
   document.title = titleFor(route);
-  const pageKey = `${location.hash}|${state.status}`;
+  const pageKey = `${location.pathname}${location.search}|${state.status}`;
   const shelves = pageKey === lastPageKey ? [...app.querySelectorAll(".shelf-scroll")].map((shelf) => shelf.scrollLeft) : [];
   app.innerHTML = view(route);
   enhanceSelects(app);
@@ -226,7 +246,7 @@ function header(route) {
     <header class="header">
       <div class="wrap header-inner">
         <button class="menu-btn" type="button" data-act="menu-open" aria-label="Abrir menu">${menuIcon()}</button>
-        <a class="logo" href="#/" aria-label="Goldpack, início">
+        <a class="logo" href="/" aria-label="Goldpack, início">
           <img src="assets/logo.webp" width="1015" height="304" alt="Goldpack — TCG, colecionáveis e games">
         </a>
         <form class="search" data-act="search">
@@ -240,18 +260,30 @@ function header(route) {
   `;
 }
 
-function safeHref(value) {
+function storePath(value) {
   const raw = String(value || "").trim();
+  if (raw === "" || raw === "#" || raw === "#/") return "/";
+  if (raw.startsWith("#/")) return raw.slice(1);
+  try {
+    const url = new URL(raw, location.origin);
+    if (url.origin === location.origin && url.hash.startsWith("#/")) return url.hash.slice(1);
+  } catch {
+    /* link inválido segue para a checagem abaixo */
+  }
+  return raw;
+}
+
+function safeHref(value) {
+  const raw = storePath(value);
+  if (raw.startsWith("/") && (raw === "/" || /^\/[A-Za-z0-9/?=&%_.-]*$/.test(raw))) return raw;
   if (safeUrl(raw)) return safeUrl(raw);
-  if (/^#\/[A-Za-z0-9/?=&%_.-]*$/.test(raw)) return raw;
-  if (/^\/[A-Za-z0-9/?=&%_.-]*$/.test(raw)) return raw;
   return "";
 }
 
 function isCurrentPage(href) {
   try {
-    const url = new URL(href, location.href);
-    return url.origin === location.origin && (url.hash || "#/") === (location.hash || "#/");
+    const url = new URL(href, location.origin);
+    return url.origin === location.origin && url.pathname === location.pathname && url.search === location.search;
   } catch {
     return false;
   }
@@ -261,9 +293,9 @@ function navLinks() {
   const tabs = state.tabs.length
     ? state.tabs
     : [
-      { label: "Início", href: "#/" },
-      { label: "Catálogo", href: "#/catalog" },
-      { label: "Contato", href: "#/contato" },
+      { label: "Início", href: "/" },
+      { label: "Catálogo", href: "/catalog" },
+      { label: "Contato", href: "/contato" },
     ];
   return tabs
     .map((tab) => {
@@ -325,7 +357,7 @@ function heroBanners() {
       image: banner.image_url || banner.image_mobile_url,
       imageMobile: banner.image_mobile_url || banner.image_url,
       alt: banner.title || "Banner da Goldpack",
-      href: banner.link || "#/catalog",
+      href: storePath(banner.link || "/catalog"),
     }));
   return fromAdmin.length ? fromAdmin : banners;
 }
@@ -415,10 +447,10 @@ function homeView() {
   return `
     ${bannerRotator()}
     ${statusBlock()}
-    ${ready && featured.length ? section("Destaques", featured, "#/catalog") : ""}
-    ${ready && sealed.length ? section("Lacrados", sealed, "#/catalog?kind=sealed") : ""}
-    ${ready && singles.length ? section("Avulsos", singles, "#/catalog?kind=single") : ""}
-    ${ready && accessories.length ? section("Acessórios", accessories, "#/catalog?kind=accessory") : ""}
+    ${ready && featured.length ? section("Destaques", featured, "/catalog") : ""}
+    ${ready && sealed.length ? section("Lacrados", sealed, "/catalog?kind=sealed") : ""}
+    ${ready && singles.length ? section("Avulsos", singles, "/catalog?kind=single") : ""}
+    ${ready && accessories.length ? section("Acessórios", accessories, "/catalog?kind=accessory") : ""}
     ${ready && !state.products.length ? emptyCatalog() : ""}
   `;
 }
@@ -468,7 +500,7 @@ function card(product) {
   const number = product.card_number ? `#${product.card_number}` : "";
   return `
     <article class="pcard">
-      <a class="pcard-hit" href="#/p/${encodeURIComponent(product.id)}">
+      <a class="pcard-hit" href="/p/${encodeURIComponent(product.id)}">
         <div class="visual">
           ${image ? `<img src="${esc(image)}" alt="">` : `<div class="ph"><b>${esc(initials(product.name))}</b></div>`}
         </div>
@@ -500,7 +532,7 @@ function statusBlock() {
 }
 
 function emptyCatalog() {
-  return `<section class="section wrap empty-state"><h2>Novidades a caminho</h2><p>A vitrine está sendo atualizada. Confira o catálogo completo da Goldpack.</p><a class="btn btn-orange" href="#/catalog">Ver Catálogo</a></section>`;
+  return `<section class="section wrap empty-state"><h2>Novidades a caminho</h2><p>A vitrine está sendo atualizada. Confira o catálogo completo da Goldpack.</p><a class="btn btn-orange" href="/catalog">Ver Catálogo</a></section>`;
 }
 
 function catalogView(route) {
@@ -551,7 +583,7 @@ function catalogView(route) {
           </select>
         </label>
         <label class="check"><input type="checkbox" data-filter="stock" ${params.get("stock") === "1" ? "checked" : ""}> Somente em estoque</label>
-        <a href="#/catalog">Limpar filtros</a>
+        <a href="/catalog">Limpar filtros</a>
       </aside>
       <div class="catalog-results">
         ${state.status !== "ready" ? statusBlock() : ""}
@@ -569,7 +601,7 @@ function productView(route) {
   }
   const product = productById(route.id);
   if (!product) {
-    return `<div class="wrap section"><div class="panel"><h2>Produto não encontrado</h2><p>Esse item não está mais no catálogo.</p><a class="btn btn-orange" href="#/catalog">Voltar ao catálogo</a></div></div>`;
+    return `<div class="wrap section"><div class="panel"><h2>Produto não encontrado</h2><p>Esse item não está mais no catálogo.</p><a class="btn btn-orange" href="/catalog">Voltar ao catálogo</a></div></div>`;
   }
   const image = safeUrl(product.image_url);
   const stock = Number(product.stock) || 0;
@@ -592,8 +624,8 @@ function productView(route) {
   return `
     <div class="wrap">
       <nav class="crumbs">
-        <a href="#/">Início</a><span>/</span>
-        <a href="#/catalog">Catálogo</a><span>/</span>
+        <a href="/">Início</a><span>/</span>
+        <a href="/catalog">Catálogo</a><span>/</span>
         <span>${esc(product.name)}</span>
       </nav>
       <article class="product">
@@ -625,7 +657,7 @@ function productView(route) {
           </div>
         </div>
       </article>
-      ${related.length ? section("Da mesma coleção", related, `#/catalog?collection=${encodeURIComponent(product.collection)}`, { plain: true }) : ""}
+      ${related.length ? section("Da mesma coleção", related, `/catalog?collection=${encodeURIComponent(product.collection)}`, { plain: true }) : ""}
     </div>
   `;
 }
@@ -685,8 +717,8 @@ function footer() {
     <footer class="footer">
       <p class="credit">Site desenvolvido por <a class="credit-logo" href="${esc(developer.url)}" target="_blank" rel="noopener"><img src="${esc(developer.logo)}" alt="${esc(developer.name)}" width="122" height="18"></a></p>
       <nav class="footer-links" aria-label="Institucional">
-        <a href="#/contato">Contato</a>
-        ${POLICIES.map(([id, label]) => `<a href="#/${id}">${esc(label)}</a>`).join("")}
+        <a href="/contato">Contato</a>
+        ${POLICIES.map(([id, label]) => `<a href="/${id}">${esc(label)}</a>`).join("")}
       </nav>
       <p class="footer-note">Imagens meramente ilustrativas.</p>
     </footer>
@@ -696,7 +728,7 @@ function footer() {
 function privacyNotice() {
   return `
     <div class="notice" role="region" aria-label="Aviso de privacidade">
-      <p>Registramos dados técnicos da visita, como IP e página, para segurança e estatística, conforme a LGPD. Saiba mais em <a href="#/privacidade">Privacidade</a> e <a href="#/cookies">Cookies</a>.</p>
+      <p>Registramos dados técnicos da visita, como IP e página, para segurança e estatística, conforme a LGPD. Saiba mais em <a href="/privacidade">Privacidade</a> e <a href="/cookies">Cookies</a>.</p>
       <button class="btn btn-orange" type="button" data-act="notice-ok">Entendi</button>
     </div>
   `;
@@ -731,10 +763,7 @@ function writeQuery(mutate) {
     if (!value) params.delete(key);
   });
   const qs = params.toString();
-  const hash = `#/catalog${qs ? `?${qs}` : ""}`;
-  if (location.hash === hash) render();
-  else history.replaceState(null, "", hash);
-  render();
+  go(`/catalog${qs ? `?${qs}` : ""}`, { replace: true, scroll: false });
 }
 
 function bind() {
@@ -788,7 +817,7 @@ function bind() {
       const kind = document.getElementById("scope")?.value || "";
       if (q) params.set("q", q);
       if (kind) params.set("kind", kind);
-      location.hash = `#/catalog${params.toString() ? `?${params}` : ""}`;
+      go(`/catalog${params.toString() ? `?${params}` : ""}`);
     }
   });
 
@@ -827,7 +856,28 @@ function bind() {
   WIDE.addEventListener("change", render);
   enableDragScroll(".shelf-scroll");
 
+  document.addEventListener("click", (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest("a");
+    if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
+    const href = link.getAttribute("href") || "";
+    if (!href || href.startsWith("mailto:") || href.startsWith("tel:")) return;
+    const url = new URL(link.href, location.origin);
+    if (url.origin !== location.origin) return;
+    event.preventDefault();
+    go(`${url.pathname}${url.search}`);
+  });
+
+  window.addEventListener("popstate", () => {
+    state.menuOpen = false;
+    state.more = {};
+    window.scrollTo(0, 0);
+    render();
+  });
+
   window.addEventListener("hashchange", () => {
+    if (!(location.hash || "").startsWith("#/")) return;
+    adoptLegacyHash();
     state.menuOpen = false;
     state.more = {};
     window.scrollTo(0, 0);
@@ -943,6 +993,7 @@ async function recordVisit() {
   }
 }
 
+adoptLegacyHash();
 bind();
 render();
 startRotator();

@@ -115,7 +115,7 @@ const pages = {
     <h2>Como controlar</h2>
     <p>Você pode apagar ou bloquear esses dados nas configurações do seu navegador, em "Privacidade" ou "Dados de sites". O catálogo continua funcionando; apenas o aviso pode aparecer de novo.</p>
 
-    <p>Mais detalhes na <a href="#/privacidade">Política de Privacidade</a>. Dúvidas: ${channels(ctx)}.</p>
+    <p>Mais detalhes na <a href="/privacidade">Política de Privacidade</a>. Dúvidas: ${channels(ctx)}.</p>
   `,
 
   trocas: (ctx) => `
@@ -128,7 +128,7 @@ const pages = {
       <li>O frete da devolução é por conta da Goldpack. Enviamos as instruções ou o código de postagem.</li>
       <li>Devolva o produto com tudo o que o acompanhava.</li>
       <li>Lacrados: abrir boosters, boxes e blisters consome o conteúdo, porque as cartas sorteadas não podem voltar à venda como produto lacrado. Por isso, para desistência, pedimos que o lacre esteja intacto. Isso não afeta seus direitos em caso de defeito.</li>
-      <li>O valor é devolvido integralmente, incluindo o frete pago, conforme a <a href="#/reembolso">Política de Reembolso</a>.</li>
+      <li>O valor é devolvido integralmente, incluindo o frete pago, conforme a <a href="/reembolso">Política de Reembolso</a>.</li>
     </ul>
 
     <h2>Produto com defeito ou diferente do anúncio</h2>
@@ -168,7 +168,7 @@ const pages = {
 
     <h2>Como pedir</h2>
     <p>Fale com a gente pelo ${channels(ctx)} informando o pedido. Confirmamos o recebimento do seu pedido de reembolso pelo mesmo canal.</p>
-    <p>Veja também a <a href="#/trocas">Política de Trocas e Devoluções</a>.</p>
+    <p>Veja também a <a href="/trocas">Política de Trocas e Devoluções</a>.</p>
   `,
 
   envio: (ctx) => `
@@ -183,10 +183,10 @@ const pages = {
     </ul>
 
     <h2>Transporte</h2>
-    <p>O risco do transporte é da Goldpack até a entrega. Se a encomenda chegar avariada, veja a <a href="#/trocas">Política de Trocas e Devoluções</a>.</p>
+    <p>O risco do transporte é da Goldpack até a entrega. Se a encomenda chegar avariada, veja a <a href="/trocas">Política de Trocas e Devoluções</a>.</p>
 
     <h2>Endereço e dados</h2>
-    <p>Confira o endereço de entrega antes de confirmar. Os dados usados para envio seguem a <a href="#/privacidade">Política de Privacidade</a>.</p>
+    <p>Confira o endereço de entrega antes de confirmar. Os dados usados para envio seguem a <a href="/privacidade">Política de Privacidade</a>.</p>
     <p>Dúvidas sobre um envio: ${channels(ctx)}.</p>
   `,
 
@@ -208,7 +208,7 @@ const pages = {
     <p>O pedido é concluído quando a Goldpack confirma itens, valor total, frete e prazo pelo WhatsApp e você faz o pagamento combinado. Você recebe o resumo do pedido na conversa.</p>
 
     <h2>Trocas, devoluções e reembolso</h2>
-    <p>Veja a <a href="#/trocas">Política de Trocas e Devoluções</a> e a <a href="#/reembolso">Política de Reembolso</a>.</p>
+    <p>Veja a <a href="/trocas">Política de Trocas e Devoluções</a> e a <a href="/reembolso">Política de Reembolso</a>.</p>
 
     <h2>Uso do site</h2>
     <p>Não é permitido tentar acessar áreas restritas, copiar o catálogo em massa ou usar o site para fins ilegais. Marcas e personagens de jogos citados pertencem aos seus donos e aparecem apenas para identificar os produtos.</p>
