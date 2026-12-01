@@ -26,7 +26,7 @@ export const store = {
 export const banners = [];
 
 export const developer = {
-  name: "North Company",
+  name: "Linha Criativa",
   url: "https://felipeseussites.vercel.app",
-  logo: "assets/north-company.png",
+  logo: "assets/linha-criativa.png",
 };
