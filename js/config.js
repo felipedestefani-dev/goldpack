@@ -27,6 +27,6 @@ export const banners = [];
 
 export const developer = {
   name: "Linha Criativa",
-  url: "https://felipeseussites.vercel.app",
+  url: "https://www.linhacriativa.app",
   logo: "assets/linha-criativa.png",
 };
